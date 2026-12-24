@@ -12,20 +12,20 @@ button{cursor:pointer}button:disabled{opacity:.5;cursor:default}
 .center{max-width:460px;margin:10px auto;text-align:center}.center img{max-width:100%}
 #code{font-size:44px;letter-spacing:8px;display:block}#players{list-style:none;padding:0}
 #status{text-align:center;color:var(--red);min-height:20px;word-break:break-all}
-#others{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:10px}
-.pl{display:flex;gap:8px;cursor:help;font-size:13px}.pl>img{width:66px;height:66px;object-fit:contain;flex:none}
+#others{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:10px}
+.pl{font-size:13px}.pl>img{width:66px;height:66px;object-fit:contain;flex:none}
 .pl.act{background:#fff3a6}.pl.dead{opacity:.45}.sub{font-size:12px;opacity:.75}
 .role{background:var(--ink);color:#fff;border-radius:6px;padding:0 5px;font-size:11px;white-space:nowrap}
 .chip{display:inline-block;border:1px solid var(--ink);border-radius:6px;padding:0 5px;margin:2px;font-size:11px;background:#d9f0ff}
-#bar{margin:12px 0;text-align:center;position:sticky;top:4px;z-index:2}.sel{margin-top:6px}
+#bar{margin:12px 0;text-align:center;position:sticky;top:4px;z-index:2}.sel{margin-top:6px}.big{font-size:20px;background:#fff3a6}#time{float:right}
 #hand,#store{display:flex;flex-wrap:wrap;gap:8px;justify-content:center}
 .card{width:142px;margin:0;padding:6px;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:3px;text-align:center}
 .card img{width:100%;height:86px;object-fit:contain;background:#fff}.card small{font-size:11px;line-height:1.25}
 .card.on{background:#fff3a6;transform:translateY(-6px)}.card.off{opacity:.5}
-#me{display:flex;flex-wrap:wrap;gap:12px;align-items:center;margin:12px 0}.ability{flex:1;min-width:220px;margin:0}
+#me{text-align:center;margin:12px 0}.ability{flex:1;min-width:220px;margin:0}
 #log{max-height:200px;overflow:auto;padding-left:18px;font-size:13px}
 details{margin:14px 0}summary{cursor:pointer;font-weight:bold}.row{display:flex;gap:8px;align-items:center}.row img{width:70px;height:56px;object-fit:contain;flex:none}
-@media(max-width:520px){.card{width:31%}#others{grid-template-columns:1fr 1fr}.pl{flex-direction:column}}
+@media(max-width:520px){.card{width:31%}#others{grid-template-columns:1fr 1fr}}
 </style></head><body><main>
 <h1>🐢 Revoluce želv 🍅</h1>
 <div id="status"></div>
@@ -44,13 +44,13 @@ details{margin:14px 0}summary{cursor:pointer;font-weight:bold}.row{display:flex;
 </section>
 <section id="game" hidden>
   <div id="others"></div>
-  <div id="bar"><div id="msg"></div><div id="btns"></div></div>
+  <div id="bar"><b id="time"></b><div id="msg"></div><div id="btns"></div></div>
   <div id="store"></div>
   <div id="me"></div>
   <div id="hand"></div>
-  <h3>Kronika</h3><ul id="log"></ul><p class="sub" id="deck"></p>
+  <h3>Co se stalo</h3><ul id="log"></ul><p class="sub" id="deck"></p>
 </section>
-<details class="box"><summary>Pravidla, postavy a karty</summary><div id="rules"></div></details>
+<details class="box"><summary>Pravidla a karty</summary><div id="rules"></div></details>
 </main>
 <script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js"></script>
 <script>
@@ -58,253 +58,115 @@ const ART={"jiri": "data:image/webp;base64,UklGRnYMAABXRUJQVlA4IGoMAADwPQCdASrAA
 document.getElementById('logo').src=ART.armada;
 </script>
 <script>
-// Revoluce želv – herní engine (běží jen u zakladatele místnosti)
-const CHARS = {
-  jiri:      {n:'Císař Jiří I.', hp:4, t:'Kapitulaci nepodepíšu! Když jsi zraněný, lížeš na začátku tahu 3 karty místo 2.'},
-  vaclav:    {n:'Kníže Václav', hp:4, t:'Teleportace zeleniny: první kartu v tahu si můžeš teleportovat z ruky jiného hráče.'},
-  fanda:     {n:'Prsatý Fanda', hp:4, t:'Špičatý komín trčí do cesty: všichni tě vidí o 1 dál.'},
-  matej:     {n:'Supermatěj', hp:4, t:'Na tvůj Kečup jsou potřeba 2 Portály.'},
-  ondrajcer: {n:'Ondrajčer', hp:3, t:'Nasrané rajče: za každý ztracený život si lízneš kartu.'},
-  kuky:      {n:'Orgio Kuky', hp:4, t:'ORGIO! Můžeš zahrát kolik Kečupů za tah chceš.'},
-  kuzel:     {n:'Doktor Kužel', hp:4, t:'Je to sith lord: všechny vidíš o 1 blíž.'},
-  pes:       {n:'Jablečný pes', hp:3, t:'Kečup můžeš hrát jako Portál a Portál jako Kečup.'},
-  zelvus:    {n:'Lord Želvus', hp:4, t:'Krunýř: proti Kečupu a Fireballu máš 25% šanci, že se to odrazí.'},
-  hovinko:   {n:'Pan Hovínko', hp:4, t:'Nasvalený: když nemáš v ruce žádnou kartu, hned si lízneš.'},
-};
+// Revoluce želv – rychlá verze (běží jen u zakladatele místnosti)
 const CARDS = {
-  kecup:   {n:'Kečup!', c:24, t:'Kečup není koření, je to zbraň. Útok na hráče v dosahu. 1× za tah.', target:'range'},
-  portal:  {n:'Portál', c:12, t:'Vyhneš se Kečupu nebo Fireballu. Hraje se jen jako reakce.'},
-  burger:  {n:'Burger', c:7, t:'+1 život. Zachrání tě i před smrtí (když žijí aspoň 3 hráči).'},
-  semano:  {n:'Semano', c:2, t:'Veselý jeřáb rozdává Semano: +1 život každému.'},
-  armada:  {n:'Želví armáda', c:3, t:'Všichni ostatní zahodí Kečup, nebo ztratí život.'},
-  fireball:{n:'Reversed Fireball', c:2, t:'Všichni ostatní zahrají Portál, nebo ztratí život.'},
-  orgio:   {n:'Orgio vs. Lidl verze', c:3, t:'Souboj: střídavě zahazujete Kečupy. Komu dojdou, ztratí život.', target:'any'},
-  corka:   {n:'Čórka v Lidlu', c:4, t:'Vezmi kartu hráči na vzdálenost 1.', target:'steal'},
-  babca:   {n:'TY DEBILE!', c:4, t:'Vyber hráče, zahodí náhodnou kartu z ruky nebo tvou vybranou ze stolu.', target:'any'},
-  slevy:   {n:'Nebeské slevy', c:2, t:'Lízni si 2 karty.'},
-  truhla:  {n:'Truhla s prsteny', c:1, t:'Lízni si 3 karty.'},
-  kfc:     {n:'Hostina v KFC', c:2, t:'Otočí se tolik karet, kolik je živých. Každý si postupně jednu vybere.'},
-  sud:     {n:'Hrdinný sud', c:2, t:'Vybavení: 25% šance, že Kečup nebo Fireball skončí v sudu.', gear:'sud'},
-  zachod:  {n:'Záchod', c:3, t:'Dej hráči (ne Vládci). Na začátku tahu má 25% šanci vylézt, jinak tah prosedí.', target:'jail'},
-  raketa:  {n:'Raketa', c:1, t:'Koluje dokola. Na začátku tahu 15% šance, že bouchne za 3 životy.', gear:'raketa'},
-  kun:     {n:'Kůň (u koní)', c:2, t:'Vybavení: ostatní tě vidí o 1 dál.', gear:'kun'},
-  oko:     {n:'Sauronovo oko', c:1, t:'Vybavení: ostatní vidíš o 1 blíž.', gear:'oko'},
-  pipa:    {n:'Pípa Pilsner', c:2, t:'Zbraň, dosah 1: Kečupů kolik chceš.', gear:'gun', r:1},
-  paznecht:{n:'Zelený paznecht', c:3, t:'Zbraň, dosah 2.', gear:'gun', r:2, art:'armada'},
-  mec:     {n:'Křesťanský meč', c:2, t:'Zbraň, dosah 3.', gear:'gun', r:3},
-  brokovnice:{n:'Burger s brokovnicí', c:1, t:'Zbraň, dosah 4.', gear:'gun', r:4},
-  bagr:    {n:'Bagr CAT', c:1, t:'Zbraň, dosah 5.', gear:'gun', r:5},
+  revoluce:{n:'REVOLUCE ŽELV!', c:0, art:'armada', t:'Lízneš ji a bez Mírové smlouvy kapituluješ.'},
+  mir:     {n:'Mírová smlouva', c:0, art:'zelvus', t:'Zachrání tě před revolucí. Želvy pak tajně vrátíš do balíčku. Použije se sama.'},
+  zachod:  {n:'Schovat se na záchod', c:5, art:'zachod', t:'Ukončíš tah bez lízání.'},
+  debile:  {n:'TY DEBILE!', c:4, art:'babca', t:'Skončíš bez lízání a další hráč musí odehrát 2 tahy. Sčítá se to.'},
+  portal:  {n:'Teleport zeleniny', c:4, art:'portal', t:'Zamíchá balíček.'},
+  oko:     {n:'Sauronovo oko', c:5, art:'oko', t:'Tajně se podíváš na 3 vrchní karty.'},
+  corka:   {n:'Čórka v Lidlu', c:4, art:'corka', t:'Vybraný hráč ti dá náhodnou kartu.'},
+  spodek:  {n:'Reversed Fireball', c:4, art:'fireball', t:'Lízneš si ze spodku balíčku.'},
+  pes:     {n:'Jablečný pes', c:4, art:'pes', pair:true},
+  kuzel:   {n:'Doktor Kužel', c:4, art:'kuzel', pair:true},
+  semano:  {n:'Semano', c:4, art:'semano', pair:true},
+  vaclav:  {n:'Kníže Václav', c:4, art:'vaclav', pair:true},
+  jiri:    {n:'Císař Jiří I.', c:4, art:'jiri', pair:true},
+  fanda:   {n:'Prsatý Fanda', c:4, art:'fanda', pair:true},
+  matej:   {n:'Supermatěj', c:4, art:'matej', pair:true},
 };
-const ROLES = {
-  vladce: {n:'Vládce JTPS', e:'👑', t:'Znič Revoluci želv i Krále chobotnic. Máš +1 život.'},
-  garda:  {n:'Císařská garda', e:'🛡️', t:'Chraň Vládce. Vyhráváte spolu, i když zemřeš.'},
-  zelva:  {n:'Revoluce želv', e:'🐢', t:'Donuťte Vládce kapitulovat (zabijte ho).'},
-  chobot: {n:'Král chobotnic', e:'🐙', t:'Zůstaň úplně poslední naživu.'},
-};
-const ROLESETS = {4:['vladce','chobot','zelva','zelva'],5:['vladce','chobot','zelva','zelva','garda'],
-  6:['vladce','chobot','zelva','zelva','zelva','garda'],7:['vladce','chobot','zelva','zelva','zelva','garda','garda']};
-
-const R = () => Math.random();
+for(const k in CARDS) if(CARDS[k].pair) CARDS[k].t='Sama nic nedělá. Dvě stejné = ukradneš náhodnou kartu.';
+const TURN_MS=20000;
+const R=()=>Math.random();
 function shuffle(a){for(let i=a.length-1;i>0;i--){const j=R()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]];}return a;}
+function say(s,m){s.log.push(m);if(s.log.length>40)s.log.shift();}
 
 function newGame(names){
-  const n=names.length, roles=shuffle([...ROLESETS[n]]), chars=shuffle(Object.keys(CHARS));
-  let id=0; const deck=[];
-  for(const k in CARDS) for(let i=0;i<CARDS[k].c;i++) deck.push({id:++id,k});
-  const s={deck:shuffle(deck),disc:[],log:[],turn:0,phase:'play',shots:0,stack:[],winner:null,store:[],
-    p:names.map((nm,i)=>{const ch=chars[i],role=roles[i],max=CHARS[ch].hp+(role==='vladce'?1:0);
-      return {name:nm,ch,role,hp:max,max,hand:[],gear:[],jail:null,dead:false};})};
-  s.p.forEach(p=>{for(let i=0;i<p.hp;i++)p.hand.push(draw(s));});
-  s.turn=s.p.findIndex(p=>p.role==='vladce');
-  say(s,`Revoluce želv začíná! Vládcem je ${s.p[s.turn].name}.`);
-  startTurn(s); return s;
+  let id=0;const make=k=>({id:++id,k}),deck=[];
+  for(const k in CARDS)for(let i=0;i<CARDS[k].c;i++)deck.push(make(k));
+  shuffle(deck);
+  const p=names.map(name=>({name,dead:false,hand:[make('mir'),...deck.splice(0,5)]}));
+  for(let i=0;i<2;i++)deck.push(make('mir'));
+  for(let i=1;i<names.length;i++)deck.push(make('revoluce'));
+  const s={p,deck:shuffle(deck),disc:[],log:[],turn:R()*names.length|0,turns:1,attacked:false,phase:'play',pending:null,peek:null,winner:null};
+  say(s,`Revoluce želv začíná! Začíná ${p[s.turn].name}.`);return s;
 }
-function say(s,m){s.log.push(m); if(s.log.length>60)s.log.shift();}
-function draw(s){ if(!s.deck.length){s.deck=shuffle(s.disc);s.disc=[];} return s.deck.pop(); }
-function give(s,i,n){for(let k=0;k<n;k++){const c=draw(s); if(c)s.p[i].hand.push(c);}}
-function toss(s,c){if(c)s.disc.push(c);}
-const alive=s=>s.p.map((p,i)=>i).filter(i=>!s.p[i].dead);
-function next(s,i){let j=i;do{j=(j+1)%s.p.length;}while(s.p[j].dead&&j!==i);return j;}
-const gun=p=>p.gear.find(c=>CARDS[c.k].gear==='gun');
-const has=(p,k)=>p.gear.some(c=>c.k===k);
-function dist(s,a,b){const l=alive(s),x=l.indexOf(a),y=l.indexOf(b),d=Math.abs(x-y);
-  let v=Math.min(d,l.length-d);
-  if(has(s.p[b],'kun'))v++; if(s.p[b].ch==='fanda')v++;
-  if(has(s.p[a],'oko'))v--; if(s.p[a].ch==='kuzel')v--;
-  return Math.max(1,v);}
-const range=p=>gun(p)?CARDS[gun(p).k].r:1;
-const isKecup=(p,c)=>c.k==='kecup'||(p.ch==='pes'&&c.k==='portal');
-const isPortal=(p,c)=>c.k==='portal'||(p.ch==='pes'&&c.k==='kecup');
-const takeHand=(p,id)=>{const i=p.hand.findIndex(c=>c.id===id);return i<0?null:p.hand.splice(i,1)[0];};
-
-function startTurn(s){
-  const i=s.turn,p=s.p[i]; s.shots=0; s.phase='start';
-  const rk=p.gear.findIndex(c=>c.k==='raketa');
-  if(rk>=0){const c=p.gear.splice(rk,1)[0];
-    if(R()<.15){toss(s,c);say(s,`🚀 Raketa bouchla u hráče ${p.name}!`);damage(s,i,3,null);
-      if(s.winner)return; if(p.dead){passTurn(s);return;}}
-    else{let j=next(s,i);while(j!==i&&has(s.p[j],'raketa'))j=next(s,j);s.p[j].gear.push(c);say(s,`🚀 Raketa letí dál k hráči ${s.p[j].name}.`);}}
-  if(p.jail){toss(s,p.jail);p.jail=null;
-    if(R()<.25)say(s,`🚽 ${p.name} se vyhrabal ze záchodu.`);
-    else{say(s,`🚽 ${p.name} zůstal sedět na záchodě a prošvihl tah.`);passTurn(s);return;}}
-  if(p.ch==='vaclav'&&alive(s).some(j=>j!==i&&s.p[j].hand.length)){s.phase='vaclav';return;}
-  give(s,i,p.ch==='jiri'&&p.hp<p.max?3:2); s.phase='play';
-}
-function passTurn(s){s.turn=next(s,s.turn);startTurn(s);}
-
-function damage(s,i,n,by){
-  const p=s.p[i]; if(p.dead)return; p.hp-=n;
-  say(s,`💥 ${p.name} ztrácí ${n} ❤ (zbývá ${Math.max(0,p.hp)}).`);
-  if(p.ch==='ondrajcer')give(s,i,n);
-  while(p.hp<=0&&alive(s).length>2){const b=p.hand.find(c=>c.k==='burger');if(!b)break;
-    toss(s,takeHand(p,b.id));p.hp++;say(s,`🍔 ${p.name} na poslední chvíli sežral Burger.`);}
-  if(p.hp<=0)die(s,i,by);
-}
-function die(s,i,by){
-  const p=s.p[i];p.dead=true;p.hp=0;
-  say(s,`☠️ ${p.name} umřel. Byl to: ${ROLES[p.role].n}.`);
-  [...p.hand,...p.gear,p.jail].forEach(c=>toss(s,c));p.hand=[];p.gear=[];p.jail=null;
-  checkWin(s); if(s.winner||by===null||by===i)return;
-  const k=s.p[by]; if(k.dead)return;
-  if(p.role==='zelva'){give(s,by,3);say(s,`${k.name} dostává 3 karty za ulovenou želvu.`);}
-  if(p.role==='garda'&&k.role==='vladce'){[...k.hand,...k.gear].forEach(c=>toss(s,c));k.hand=[];k.gear=[];say(s,'Vládce zabil vlastní gardu a přišel o všechny karty. Debil.');}
-}
-function checkWin(s){
-  const boss=s.p.find(p=>p.role==='vladce'),l=s.p.filter(p=>!p.dead);
-  if(boss.dead) s.winner=(l.length===1&&l[0].role==='chobot')?'chobot':'zelva';
-  else if(!l.some(p=>p.role==='zelva'||p.role==='chobot')) s.winner='vladce';
-  if(s.winner){s.stack=[];s.phase='over';say(s,{chobot:'🐙 Král chobotnic ovládl svět!',zelva:'🐢 Revoluce želv zvítězila! Kapitulace podepsána.',vladce:'👑 Vládce potlačil Revoluci želv!'}[s.winner]);}
-}
-
-// Útok čeká na reakci: nejdřív krunýř/sud, pak rozhodnutí hráče
-function attack(s,to,by,need,count,src){
-  const p=s.p[to];
-  if(need==='portal'){
-    if(p.ch==='zelvus'&&R()<.25){count--;say(s,`🐢 Odraz od krunýře (${p.name}).`);}
-    if(count>0&&has(p,'sud')&&R()<.25){count--;say(s,`🛢️ Sud to schytal za hráče ${p.name}.`);}
-  }
-  if(count>0)s.stack.push({type:'react',who:to,by,need,count,src});
-}
-
-// Kdo je teď na řadě s rozhodnutím
-const actor=s=>s.winner?null:(s.stack.length?s.stack[s.stack.length-1].who:s.turn);
+const alive=s=>s.p.map((_,i)=>i).filter(i=>!s.p[i].dead);
+const actor=s=>s.winner!==null?null:s.turn;
+function nextPlayer(s){do{s.turn=(s.turn+1)%s.p.length;}while(s.p[s.turn].dead);s.peek=null;}
+function endTurn(s){s.phase='play';if(--s.turns<=0){nextPlayer(s);s.turns=1;s.attacked=false;}}
 
 function legal(s,i){
-  if(s.winner||actor(s)!==i)return [];
-  const p=s.p[i],top=s.stack[s.stack.length-1],out=[];
-  if(top){
-    if(top.type==='store')return s.store.map(c=>({t:'pick',card:c.id}));
-    p.hand.forEach(c=>{if(top.need==='portal'?isPortal(p,c):isKecup(p,c))out.push({t:'respond',card:c.id});});
-    out.push({t:'respond',card:null});return out;
-  }
-  if(s.phase==='vaclav'){out.push({t:'vaclav',from:null});
-    alive(s).forEach(j=>{if(j!==i&&s.p[j].hand.length)out.push({t:'vaclav',from:j});});return out;}
-  if(s.phase==='discard')return p.hand.map(c=>({t:'discard',card:c.id}));
-  const others=alive(s).filter(j=>j!==i);
+  if(actor(s)!==i)return [];
+  if(s.phase==='place')return ['top','second','random','bottom'].map(pos=>({t:'place',pos}));
+  const p=s.p[i],out=[],targets=alive(s).filter(j=>j!==i&&s.p[j].hand.length);
   for(const c of p.hand){
-    const d=CARDS[c.k],push=x=>out.push({t:'play',card:c.id,...x});
-    if(isKecup(p,c)&&(s.shots<1||p.ch==='kuky'||has(p,'pipa')))
-      others.forEach(j=>{if(dist(s,i,j)<=range(p))push({target:j,as:'kecup'});});
-    if(c.k==='kecup'||c.k==='portal')continue;
-    if(c.k==='burger'){if(p.hp<p.max&&alive(s).length>2)push({});}
-    else if(c.k==='orgio')others.forEach(j=>push({target:j}));
-    else if(c.k==='corka'||c.k==='babca'){others.forEach(j=>{const q=s.p[j];
-        if(c.k==='corka'&&dist(s,i,j)>1)return;
-        if(q.hand.length)push({target:j,what:'hand'});
-        [...q.gear,q.jail].forEach(g=>g&&push({target:j,what:g.id}));});}
-    else if(c.k==='zachod')others.forEach(j=>{if(!s.p[j].jail&&s.p[j].role!=='vladce')push({target:j});});
-    else if(d.gear==='gun'){push({});}
-    else if(d.gear){if(!has(p,c.k))push({});}
-    else push({});
+    if(CARDS[c.k].pair){
+      if(p.hand.some(x=>x.id!==c.id&&x.k===c.k))targets.forEach(target=>out.push({t:'pair',card:c.id,target}));
+    }else if(c.k==='corka')targets.forEach(target=>out.push({t:'play',card:c.id,target}));
+    else if(c.k!=='mir')out.push({t:'play',card:c.id});
   }
-  out.push({t:'end'});return out;
+  out.push({t:'draw'});return out;
+}
+
+function steal(s,i,j){const q=s.p[j];s.p[i].hand.push(q.hand.splice(R()*q.hand.length|0,1)[0]);}
+function drawCard(s,i,bottom){
+  const p=s.p[i],c=bottom?s.deck.shift():s.deck.pop();s.peek=null;
+  if(c.k!=='revoluce'){p.hand.push(c);endTurn(s);return;}
+  const m=p.hand.findIndex(x=>x.k==='mir');
+  if(m>=0){s.disc.push(p.hand.splice(m,1)[0]);s.pending=c;s.phase='place';say(s,`🐢 Revoluce u hráče ${p.name}! Zachránila ho Mírová smlouva.`);return;}
+  p.dead=true;s.disc.push(c,...p.hand);p.hand=[];say(s,`☠️ ${p.name} kapituloval před Revolucí želv.`);
+  const left=alive(s);
+  if(left.length===1){s.winner=left[0];s.phase='over';say(s,`👑 ${s.p[left[0]].name} přežil revoluci a vyhrává!`);return;}
+  s.turns=1;s.attacked=false;s.phase='play';nextPlayer(s);
 }
 
 function act(s,i,a){
-  if(!a||!legal(s,i).some(x=>x.t===a.t&&x.card===a.card&&x.target===a.target&&x.what===a.what&&x.from===a.from&&x.as===a.as))return false;
-  const p=s.p[i];
-  if(a.t==='vaclav'){
-    if(a.from===null)give(s,i,1);
-    else{const q=s.p[a.from];p.hand.push(q.hand.splice(R()*q.hand.length|0,1)[0]);say(s,`✨ ${p.name} teleportoval kartu od hráče ${q.name}.`);}
-    give(s,i,1);s.phase='play';
-  } else if(a.t==='respond'){
-    const top=s.stack[s.stack.length-1];
-    if(a.card===null){s.stack.pop();if(top.src==='orgio')say(s,`${p.name} prohrál souboj.`);damage(s,i,1,top.by);}
-    else{const c=takeHand(p,a.card);toss(s,c);say(s,`${p.name} zahrál ${CARDS[c.k].n}${top.need==='portal'?' jako úhyb':''}.`);
-      if(top.src==='orgio'){const o=top.by;top.by=i;top.who=o;}
-      else if(--top.count<=0)s.stack.pop();}
-  } else if(a.t==='pick'){
-    const k=s.store.findIndex(c=>c.id===a.card);const c=s.store.splice(k,1)[0];p.hand.push(c);
-    say(s,`🍗 ${p.name} si vzal ${CARDS[c.k].n}.`);s.stack.pop();
-  } else if(a.t==='discard'){
-    toss(s,takeHand(p,a.card));if(p.hand.length<=limit(p)){passTurn(s);}
-  } else if(a.t==='end'){
-    if(p.hand.length>limit(p))s.phase='discard';else passTurn(s);
-  } else play(s,i,a);
-  settle(s);return true;
-}
-const limit=p=>Math.max(0,p.hp);
-
-function play(s,i,a){
-  const p=s.p[i],c=takeHand(p,a.card),d=CARDS[c.k],q=a.target===undefined?null:s.p[a.target];
-  const others=()=>{const l=[];let j=next(s,i);while(j!==i){l.push(j);j=next(s,j);}return l;};
-  if(a.as==='kecup'){toss(s,c);s.shots++;say(s,`🍅 ${p.name} lije Kečup na hráče ${q.name}!`);
-    attack(s,a.target,i,'portal',p.ch==='matej'?2:1,'kecup');return;}
-  say(s,`${p.name} hraje ${d.n}${q?' → '+q.name:''}.`);
-  if(c.k==='zachod'){q.jail=c;return;}
-  if(d.gear){if(d.gear==='gun'){const old=gun(p);if(old){p.gear.splice(p.gear.indexOf(old),1);toss(s,old);}}p.gear.push(c);return;}
-  toss(s,c);
-  switch(c.k){
-    case 'burger':p.hp++;break;
-    case 'semano':alive(s).forEach(j=>{const x=s.p[j];if(x.hp<x.max)x.hp++;});break;
-    case 'slevy':give(s,i,2);break;
-    case 'truhla':give(s,i,3);break;
-    case 'armada':others().reverse().forEach(j=>attack(s,j,i,'kecup',1,'armada'));break;
-    case 'fireball':others().reverse().forEach(j=>attack(s,j,i,'portal',1,'fireball'));break;
-    case 'orgio':s.stack.push({type:'react',who:a.target,by:i,need:'kecup',count:1,src:'orgio'});break;
-    case 'corka':case 'babca':{
-      let x;if(a.what==='hand')x=q.hand.splice(R()*q.hand.length|0,1)[0];
-      else if(q.jail&&q.jail.id===a.what){x=q.jail;q.jail=null;}
-      else x=q.gear.splice(q.gear.findIndex(g=>g.id===a.what),1)[0];
-      if(c.k==='corka')p.hand.push(x);else toss(s,x);break;}
-    case 'kfc':{const l=[i,...others()];s.store=l.map(()=>draw(s)).filter(Boolean);
-      l.slice(0,s.store.length).reverse().forEach(j=>s.stack.push({type:'store',who:j}));break;}
+  if(!a||!legal(s,i).some(x=>x.t===a.t&&x.card===a.card&&x.target===a.target&&x.pos===a.pos))return false;
+  const p=s.p[i],take=id=>p.hand.splice(p.hand.findIndex(c=>c.id===id),1)[0];
+  if(a.t==='draw')drawCard(s,i,false);
+  else if(a.t==='place'){
+    const n=s.deck.length,at={top:n,second:Math.max(0,n-1),random:R()*(n+1)|0,bottom:0}[a.pos];
+    s.deck.splice(at,0,s.pending);s.pending=null;endTurn(s);
+  } else if(a.t==='pair'){
+    const c=take(a.card),d=p.hand.find(x=>x.k===c.k);s.disc.push(c,take(d.id));
+    steal(s,i,a.target);say(s,`${p.name} zahrál 2× ${CARDS[c.k].n} a okradl hráče ${s.p[a.target].name}.`);
+  } else {
+    const c=take(a.card);s.disc.push(c);
+    say(s,`${p.name} hraje ${CARDS[c.k].n}${a.target!==undefined?' → '+s.p[a.target].name:''}.`);
+    if(c.k==='zachod')endTurn(s);
+    else if(c.k==='debile'){const t=s.attacked?s.turns+2:2;nextPlayer(s);s.turns=t;s.attacked=true;s.phase='play';}
+    else if(c.k==='portal'){shuffle(s.deck);s.peek=null;}
+    else if(c.k==='oko')s.peek={who:i,cards:s.deck.slice(-3).reverse()};
+    else if(c.k==='corka')steal(s,i,a.target);
+    else if(c.k==='spodek')drawCard(s,i,true);
   }
+  return true;
 }
-// úklid po každé akci: mrtví z fronty, Pan Hovínko, mrtvý hráč na tahu
-function settle(s){
-  if(s.winner)return;
-  s.stack=s.stack.filter(x=>!s.p[x.who].dead&&!(x.src==='orgio'&&s.p[x.by].dead));
-  alive(s).forEach(j=>{const x=s.p[j];if(x.ch==='hovinko'&&!x.hand.length)give(s,j,1);});
-  if(!s.stack.length&&s.p[s.turn].dead)passTurn(s);
-}
+// Vypršel čas: líznout, případně vrátit želvy náhodně
+function timeout(s){const i=actor(s);if(i===null)return false;
+  return act(s,i,s.phase==='place'?{t:'place',pos:'random'}:{t:'draw'});}
 
-// Pohled jednoho hráče – cizí ruce a tajné role se neposílají
 function view(s,me){
-  return {me,turn:s.turn,phase:s.phase,winner:s.winner,log:s.log.slice(-25),deck:s.deck.length,
-    actor:actor(s),top:s.stack.length?s.stack[s.stack.length-1]:null,
-    store:s.store,legal:legal(s,me),
-    p:s.p.map((p,j)=>({name:p.name,ch:p.ch,hp:p.hp,max:p.max,dead:p.dead,gear:p.gear,jail:p.jail,n:p.hand.length,
-      role:(j===me||p.dead||p.role==='vladce'||s.winner)?p.role:null,
-      hand:j===me?p.hand:null,dist:j===me||p.dead||s.p[me].dead?null:dist(s,me,j)}))};
+  return {me,turn:s.turn,turns:s.turns,phase:s.phase,winner:s.winner,log:s.log.slice(-12),deck:s.deck.length,
+    bombs:s.deck.filter(c=>c.k==='revoluce').length,actor:actor(s),legal:legal(s,me),
+    top:s.disc.length?s.disc[s.disc.length-1]:null,
+    peek:s.peek&&s.peek.who===me?s.peek.cards:null,
+    p:s.p.map((p,j)=>({name:p.name,dead:p.dead,n:p.hand.length,hand:j===me?p.hand:null}))};
 }
-
-// Jednoduchý bot
 function botMove(s,i){
-  const l=legal(s,i);if(!l.length)return null;const me=s.p[i];
-  const pickR=a=>a[R()*a.length|0];
-  if(l[0].t==='pick')return pickR(l);
-  if(l[0].t==='respond')return l[0];
-  if(l[0].t==='discard')return pickR(l);
-  if(l[0].t==='vaclav')return pickR(l);
-  const foe=j=>{const t=s.p[j],boss=t.role==='vladce';
-    if(me.role==='zelva')return boss||R()<.25;
-    if(me.role==='vladce'||me.role==='garda')return !boss&&R()<.8;
-    return !boss||alive(s).length<=2;};
-  const good=l.filter(a=>a.t==='play'&&(a.target===undefined||foe(a.target)));
-  return good.length?pickR(good):l.find(a=>a.t==='end');
+  const l=legal(s,i);if(!l.length)return null;
+  const pick=a=>a[R()*a.length|0];
+  if(s.phase==='place')return pick(l);
+  const k=a=>s.p[i].hand.find(c=>c.id===a.card)?.k;
+  const known=s.peek&&s.peek.who===i&&s.peek.cards[0]?.k==='revoluce';
+  const dodge=l.filter(a=>['zachod','debile','portal','spodek'].includes(k(a)));
+  if(known&&dodge.length)return pick(dodge);
+  const other=l.filter(a=>a.t!=='draw');
+  return other.length&&R()<.35?pick(other):l[l.length-1];
 }
-if(typeof module!=='undefined')module.exports={CHARS,CARDS,ROLES,newGame,legal,act,actor,view,botMove};
+if(typeof module!=='undefined')module.exports={CARDS,newGame,legal,act,actor,view,botMove,timeout};
 
 </script>
 <script>
@@ -318,7 +180,7 @@ const store={get(k){try{return JSON.parse(localStorage.getItem(k));}catch{return
 const sget=k=>{try{return sessionStorage.getItem(k);}catch{return null;}},sset=(k,v)=>{try{sessionStorage.setItem(k,v);}catch{}};
 const TOKEN=sget('rz-token')||Math.random().toString(36).slice(2);sset('rz-token',TOKEN);
 
-let isHost=false,code='',peer=null,conn=null,seats=[],S=null,V=null,sel=null,lobbyData=null,botTimer=null,myName='';
+let isHost=false,code='',peer=null,conn=null,seats=[],S=null,V=null,sel=null,lobbyData=null,botTimer=null,turnTimer=null,deadline=0,clock=null,myName='';
 
 function status(m){$('status').textContent=m;}
 function screen(n){['home','lobby','game'].forEach(x=>$(x).hidden=x!==n);}
@@ -329,7 +191,7 @@ function createRoom(resume){
   if(resume){code=resume.code;seats=resume.seats.map(x=>({...x,conn:null}));S=resume.S;}
   else{code=Array.from({length:5},()=>'ABCDEFGHJKMNPQRSTUVWXYZ23456789'[Math.random()*31|0]).join('');
     seats=[{name:myName,token:TOKEN,bot:false,conn:null}];S=null;}
-  sset('rz-host',code);status('Zakládám místnost…');
+  sset('rz2-host',code);status('Zakládám místnost…');
   peer=new Peer(PREFIX+code,PEER_OPT);
   peer.on('open',()=>{status('');broadcast();});
   peer.on('connection',c=>{
@@ -350,18 +212,21 @@ function hostReceive(c,d){
     }
     s.conn=c;broadcast();
   } else if(d.t==='act'){
-    const i=seats.findIndex(x=>x.conn===c);if(S&&i>=0&&act(S,i,d.a))broadcast();
+    const i=seats.findIndex(x=>x.conn===c);if(S&&i>=0&&act(S,i,d.a)){deadline=0;broadcast();}
   }
 }
+function left(){if(!deadline)deadline=Date.now()+TURN_MS;return Math.max(0,deadline-Date.now());}
 function broadcast(){
+  if(S)left();
   const lobby={code,names:seats.map((s,i)=>s.name+(s.bot?' 🤖':(i&&!s.conn?' (odpojen)':'')))};
-  seats.forEach((s,i)=>{if(s.conn&&s.conn.open)s.conn.send(S?{t:'state',v:view(S,i),code}:{t:'lobby',...lobby});});
-  if(S)show(view(S,0));else showLobby(lobby);
-  store.set('rz-save',{code,seats:seats.map(({conn,...s})=>s),S,time:Date.now()});
-  clearTimeout(botTimer);
-  if(S&&!S.winner){const a=actor(S);if(seats[a].bot)botTimer=setTimeout(()=>{if(!act(S,a,botMove(S,a)))act(S,a,legal(S,a)[0]);broadcast();},1100);}
+  seats.forEach((s,i)=>{if(s.conn&&s.conn.open)s.conn.send(S?{t:'state',v:{...view(S,i),left:left()},code}:{t:'lobby',...lobby});});
+  if(S)show({...view(S,0),left:left()});else showLobby(lobby);
+  store.set('rz2-save',{code,seats:seats.map(({conn,...s})=>s),S,time:Date.now()});
+  clearTimeout(botTimer);clearTimeout(turnTimer);
+  if(S&&S.winner===null&&!seats[actor(S)].bot)turnTimer=setTimeout(()=>{if(timeout(S)){deadline=0;broadcast();}},left());
+  if(S&&S.winner===null){const a=actor(S);if(seats[a].bot)botTimer=setTimeout(()=>{act(S,a,botMove(S,a));deadline=0;broadcast();},700);}
 }
-function startGame(){if(seats.length<4)return;S=newGame(seats.map(s=>s.name));sel=null;broadcast();}
+function startGame(){if(seats.length<2)return;S=newGame(seats.map(s=>s.name));sel=null;deadline=0;broadcast();}
 
 // ---------- hráč ----------
 function joinRoom(c){
@@ -373,82 +238,57 @@ function joinRoom(c){
     conn.on('open',()=>{status('');conn.send({t:'join',name:myName,token:TOKEN});});
     conn.on('data',d=>{
       if(d.t==='no'){status(d.m);conn.close();screen('home');return;}
-      sset('rz-join',code);
+      sset('rz2-join',code);
       if(d.t==='lobby')showLobby(d);else show(d.v);
     });
     conn.on('close',()=>{status('Spojení spadlo, zkouším znovu…');setTimeout(()=>joinRoom(code),2500);});
   });
   peer.on('error',e=>status(e.type==='peer-unavailable'?'Místnost '+code+' neexistuje nebo zakladatel zavřel stránku.':'Chyba spojení: '+e.type));
 }
-function send(a){sel=null;if(isHost){if(act(S,0,a))broadcast();}else conn.send({t:'act',a});}
+function send(a){sel=null;if(isHost){if(act(S,0,a)){deadline=0;broadcast();}else show(V);}else conn.send({t:'act',a});}
 
 // ---------- vykreslení ----------
 function showLobby(d){
   screen('lobby');$('code').textContent=d.code;
   $('players').innerHTML=d.names.map(n=>`<li>🐢 ${esc(n)}</li>`).join('');
   $('hostctl').hidden=!isHost;$('wait').hidden=isHost;
-  $('start').disabled=d.names.length<4;$('bot').disabled=d.names.length>=7;
-  $('start').textContent=d.names.length<4?`Čekáme na hráče (${d.names.length}/4)`:'Spustit revoluci!';
+  $('start').disabled=d.names.length<2;$('bot').disabled=d.names.length>=7;
+  $('start').textContent=d.names.length<2?`Čekáme na hráče (${d.names.length}/2)`:'Spustit revoluci!';
 }
-const art=k=>ART[CARDS[k]?.art||k]?`<img src="${ART[CARDS[k]?.art||k]}" alt="">`:'';
-const hearts=p=>'❤️'.repeat(Math.max(0,p.hp))+'🖤'.repeat(Math.max(0,p.max-p.hp));
-const chip=c=>`<span class="chip" title="${esc(CARDS[c.k].t)}">${CARDS[c.k].n}</span>`;
-function playerBox(v,j){
-  const p=v.p[j],ch=CHARS[p.ch],r=p.role&&ROLES[p.role];
-  return `<div class="pl ${p.dead?'dead':''} ${v.actor===j?'act':''}" data-info="${p.ch}">
-   <img src="${ART[p.ch]}" alt="">
-   <div><b>${esc(p.name)}</b>${j===v.me?' (ty)':''} ${r?`<span class="role">${r.e} ${r.n}</span>`:''}
-   <div class="sub">${ch.n}</div><div>${p.dead?'☠️ po smrti':hearts(p)}</div>
-   <div class="sub">🂠 ${p.n}${p.dist?` · vzdálenost ${p.dist}`:''}${v.turn===j?' · <b>na tahu</b>':''}</div>
-   <div>${p.gear.map(chip).join('')}${p.jail?chip(p.jail):''}</div></div></div>`;
-}
-function actionLabel(v,a){
-  if(a.t==='discard')return 'Zahodit';
-  if(a.t==='respond')return 'Zahrát jako reakci';
-  if(a.t==='pick')return 'Vzít si';
-  if(a.target===undefined)return 'Zahrát';
-  const q=v.p[a.target];
-  if(a.what==='hand')return `${q.name}: kartu z ruky`;
-  if(a.what!==undefined){const g=[...q.gear,q.jail].find(x=>x&&x.id===a.what);return `${q.name}: ${CARDS[g.k].n}`;}
-  return (a.as==='kecup'?'Kečup na: ':'→ ')+q.name;
-}
+const art=k=>`<img src="${ART[CARDS[k].art]}" alt="">`;
 function cardHTML(c,cls){const d=CARDS[c.k];return `<button class="card ${cls}" data-card="${c.id}">${art(c.k)}<b>${d.n}</b><small>${d.t}</small></button>`;}
+const POS={top:'Navrch 😈',second:'Jako druhou',random:'Náhodně',bottom:'Na spodek'};
 function show(v){
-  V=v;screen('game');const me=v.p[v.me];
-  $('others').innerHTML=v.p.map((_,k)=>(v.me+k)%v.p.length).slice(1).map(j=>playerBox(v,j)).join('');
-  $('me').innerHTML=playerBox(v,v.me)+`<p class="ability">${CHARS[me.ch].t}<br><i>${ROLES[me.role].e} ${ROLES[me.role].t}</i></p>`;
-  const mine=v.actor===v.me,top=v.top,who=v.actor===null?'':esc(v.p[v.actor].name);
+  V=v;screen('game');const me=v.p[v.me],mine=v.actor===v.me;
+  $('others').innerHTML=v.p.map((_,k)=>(v.me+k)%v.p.length).map(j=>{const p=v.p[j];
+    return `<div class="pl ${p.dead?'dead':''} ${v.actor===j?'act':''}"><b>${p.dead?'☠️':'🐢'} ${esc(p.name)}</b>${j===v.me?' (ty)':''}<br>${p.dead?'kapituloval':'🂠 '+p.n}${v.actor===j&&v.turns>1?` · tahů: ${v.turns}`:''}</div>`;}).join('');
   let msg,btns='';
-  if(v.winner){msg={vladce:'👑 Vládce potlačil Revoluci želv!',zelva:'🐢 Revoluce želv zvítězila!',chobot:'🐙 Král chobotnic ovládl svět!'}[v.winner];
+  if(v.winner!==null){msg=`👑 <b>${esc(v.p[v.winner].name)}</b> přežil Revoluci želv!`;
     btns=isHost?'<button id="again">Hrát znovu</button> <button id="tolobby">Zpět do místnosti</button>':'Zakladatel může spustit další kolo.';}
-  else if(!mine)msg=`Čeká se na: <b>${who}</b>`;
-  else if(top&&top.type==='react'){
-    msg=`${esc(v.p[top.by].name)} na tebe útočí! Zahraj <b>${top.need==='portal'?'Portál':'Kečup'}</b>${top.count>1?` (${top.count}×)`:''}, nebo ztratíš život.`;
-    btns='<button data-a="pass">Schytat to 💥</button>';}
-  else if(top)msg='🍗 Hostina v KFC: vyber si kartu.';
-  else if(v.phase==='vaclav'){msg='✨ Odkud si teleportuješ první kartu?';
-    btns=v.legal.map((a,k)=>`<button data-i="${k}">${a.from===null?'Z balíčku':'Od: '+esc(v.p[a.from].name)}</button>`).join(' ');}
-  else if(v.phase==='discard')msg=`Máš moc karet. Zahoď, ať jich máš nejvýš ${me.hp}.`;
-  else{msg='<b>Jsi na tahu!</b> Klikni na kartu.';btns='<button data-a="end">Ukončit tah</button>';}
-  const acts=mine&&sel!==null?v.legal.filter(a=>a.card===sel):[];
-  if(sel!==null){const c=[...me.hand,...v.store].find(x=>x.id===sel);
-    if(c)btns+=`<div class="sel"><b>${CARDS[c.k].n}:</b> ${acts.length?acts.map(a=>`<button data-i="${v.legal.indexOf(a)}">${esc(actionLabel(v,a))}</button>`).join(' '):'Teď ji zahrát nemůžeš.'}</div>`;}
+  else if(!mine)msg=`Hraje <b>${esc(v.p[v.actor].name)}</b>`;
+  else if(v.phase==='place'){msg='Kam tajně vrátíš želvy?';btns=v.legal.map((x,k)=>`<button data-i="${k}">${POS[x.pos]}</button>`).join('');}
+  else{msg=`<b>Jsi na tahu!</b>${v.turns>1?` Ještě ${v.turns} tahy.`:''} Zahraj kartu, nebo lízni.`;btns='<button class="big" data-a="draw">Líznout 🂠</button>';}
+  const c=me.hand.find(x=>x.id===sel);
+  if(c&&mine&&v.phase==='play'){const acts=v.legal.filter(x=>x.card===sel);
+    btns+=`<div class="sel"><b>${CARDS[c.k].n}:</b> ${acts.length?acts.map(x=>`<button data-i="${v.legal.indexOf(x)}">${x.target===undefined?'Zahrát':'→ '+esc(v.p[x.target].name)}</button>`).join(''):(CARDS[c.k].pair?'Potřebuješ dvě stejné.':'Použije se sama.')}</div>`;}
   $('msg').innerHTML=msg;$('btns').innerHTML=btns;
-  const usable=id=>v.legal.some(a=>a.card===id);
-  $('store').innerHTML=v.store.map(c=>cardHTML(c,(c.id===sel?'on ':'')+(usable(c.id)?'':'off'))).join('');
-  $('hand').innerHTML=me.hand.map(c=>cardHTML(c,(c.id===sel?'on ':'')+(mine&&!usable(c.id)?'off':''))).join('')||'<i>Prázdná ruka.</i>';
+  $('store').innerHTML=v.peek?'<div class="box">👁️ Vrchní karty: '+v.peek.map((x,k)=>`${k+1}. <b>${CARDS[x.k].n}</b>`).join(' · ')+'</div>':'';
+  $('me').innerHTML=`<div class="box">V balíčku <b>${v.deck}</b> karet, z toho <b>${v.bombs}× 🐢 revoluce</b>${v.top?` · naposledy odhozeno: ${CARDS[v.top.k].n}`:''}</div>`;
+  const usable=id=>v.legal.some(x=>x.card===id);
+  $('hand').innerHTML=me.hand.map(x=>cardHTML(x,(x.id===sel?'on ':'')+(mine&&!usable(x.id)?'off':''))).join('');
   $('log').innerHTML=[...v.log].reverse().map(l=>`<li>${esc(l)}</li>`).join('');
-  $('deck').textContent=`Kód ${code} · v balíčku ${v.deck}`;
+  $('deck').textContent=`Kód ${code}`;
+  clearInterval(clock);const end=Date.now()+v.left;
+  const tick=()=>{$('time').textContent=v.winner===null?'⏱ '+Math.ceil(Math.max(0,end-Date.now())/1000)+' s':'';};
+  tick();clock=setInterval(tick,250);
 }
 document.addEventListener('click',e=>{
-  const t=e.target.closest('button,[data-info]');if(!t)return;
+  const t=e.target.closest('button');if(!t)return;
   if(t.dataset.card){sel=sel===+t.dataset.card?null:+t.dataset.card;show(V);}
   else if(t.dataset.i!==undefined)send(V.legal[+t.dataset.i]);
-  else if(t.dataset.a==='end')send({t:'end'});
-  else if(t.dataset.a==='pass')send({t:'respond',card:null});
+  else if(t.dataset.a==='draw')send({t:'draw'});
   else if(t.id==='again')startGame();
   else if(t.id==='tolobby'){S=null;broadcast();}
-  else if(t.dataset.info){const c=CHARS[t.dataset.info];alert(c.n+'\n\n'+c.t);}
 });
 function needName(){myName=$('name').value.trim().slice(0,16);if(!myName){status('Nejdřív si napiš jméno.');return false;}store.set('rz-name',myName);return true;}
 function init(){
@@ -460,12 +300,9 @@ function init(){
   $('start').onclick=startGame;
   $('bot').onclick=()=>{let k=1;while(seats.some(s=>s.name==='Želvobot '+k))k++;seats.push({name:'Želvobot '+k,bot:true,token:'bot'+k});broadcast();};
   $('copy').onclick=()=>{const u=new URL(location.href);u.searchParams.set('room',code);navigator.clipboard?.writeText(u.href);status(u.href);};
-  $('rules').innerHTML='<h3>Role</h3>'+Object.values(ROLES).map(r=>`<p>${r.e} <b>${r.n}</b>: ${r.t}</p>`).join('')+
-    '<p>Za zabitou želvu jsou 3 karty. Když Vládce zabije vlastní gardu, přijde o všechny karty. Burger tě před smrtí zachrání sám.</p>'+
-    '<h3>Tah</h3><p>Lízneš 2 karty, hraješ (jen 1 Kečup za tah, dosah podle zbraně), na konci smíš držet tolik karet, kolik máš životů.</p>'+
-    '<h3>Postavy</h3>'+Object.entries(CHARS).map(([k,c])=>`<p class="row"><img src="${ART[k]}" alt=""><span><b>${c.n}</b> (${c.hp} ❤): ${c.t}</span></p>`).join('')+
-    '<h3>Karty</h3>'+Object.entries(CARDS).map(([k,c])=>`<p class="row">${art(k)}<span><b>${c.n}</b> (${c.c}×): ${c.t}</span></p>`).join('');
-  const save=store.get('rz-save'),h=sget('rz-host'),j=sget('rz-join');
+  $('rules').innerHTML='<p>Ve svém tahu zahraj kolik karet chceš a pak si lízni, tím tah končí. Máš 20 vteřin, potom se lízne samo. Kdo lízne Revoluci želv a nemá Mírovou smlouvu, končí. Vyhrává poslední přeživší.</p>'+
+    Object.entries(CARDS).map(([k,c])=>`<p class="row">${art(k)}<span><b>${c.n}</b>: ${c.t}</span></p>`).join('');
+  const save=store.get('rz2-save'),h=sget('rz2-host'),j=sget('rz2-join');
   if(h&&save&&save.code===h){myName=save.seats[0].name;createRoom(save);}
   else if(j&&myName&&(!qs.get('room')||qs.get('room').toUpperCase()===j))joinRoom(j);
 }
